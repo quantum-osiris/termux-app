@@ -573,6 +573,8 @@ public final class TermuxActivity extends AppCompatActivity implements ServiceCo
     private void setNewSessionButtonView() {
         View newSessionButton = findViewById(R.id.new_session_button);
         newSessionButton.setOnClickListener(v -> mTermuxTerminalSessionActivityClient.addNewSession(false, null));
+        View osirisSessionButton = findViewById(R.id.new_osiris_session_button);
+        osirisSessionButton.setOnClickListener(v -> mTermuxTerminalSessionActivityClient.addNewOsirisSession());
         newSessionButton.setOnLongClickListener(v -> {
             TextInputDialogUtils.textInput(TermuxActivity.this, R.string.title_create_named_session, null,
                 R.string.action_create_named_session_confirm, text -> mTermuxTerminalSessionActivityClient.addNewSession(false, text),

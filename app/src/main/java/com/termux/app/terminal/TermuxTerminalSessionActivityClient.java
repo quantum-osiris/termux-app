@@ -21,6 +21,8 @@ import com.termux.shared.interact.ShareUtils;
 import com.termux.shared.termux.shell.command.runner.terminal.TermuxSession;
 import com.termux.shared.termux.interact.TextInputDialogUtils;
 import com.termux.app.TermuxActivity;
+import com.termux.app.osiris.OsirisRuntimeConfig;
+import com.termux.app.osiris.OsirisSessionLauncher;
 import com.termux.shared.termux.terminal.TermuxTerminalSessionClientBase;
 import com.termux.shared.termux.TermuxConstants;
 import com.termux.app.TermuxService;
@@ -386,6 +388,43 @@ public class TermuxTerminalSessionActivityClient extends TermuxTerminalSessionCl
 
             mActivity.getDrawer().closeDrawers();
         }
+    }
+
+    /**
+     * ACT-03: open a native "OSIRIS Console" session running the validated canonical
+     * OSIRIS executable with an explicitly constructed restrictive child environment.
+     * Invalid or missing runtime configuration is reported, never worked around.
+     */
+    public void addNewOsirisSession() {
+        TermuxService service = mActivity.getTermuxService();
+        if (service == null) return;
+
+        if (service.getTermuxSessionsSize() >= MAX_SESSIONS) {
+            new AlertDialog.Builder(mActivity).setTitle(R.string.title_max_terminals_reached).setMessage(R.string.msg_max_terminals_reached)
+                .setPositiveButton(android.R.string.ok, null).show();
+            return;
+        }
+
+        TerminalSession currentSession = mActivity.getCurrentSession();
+        String workingDirectory;
+        if (currentSession == null) {
+            workingDirectory = mActivity.getProperties().getDefaultWorkingDirectory();
+        } else {
+            workingDirectory = currentSession.getCwd();
+        }
+
+        final TermuxSession newTermuxSession;
+        try {
+            newTermuxSession = OsirisSessionLauncher.createSession(service, mActivity, workingDirectory);
+        } catch (OsirisRuntimeConfig.ConfigException e) {
+            new AlertDialog.Builder(mActivity).setTitle(R.string.title_osiris_session_error)
+                .setMessage(e.getMessage()).setPositiveButton(android.R.string.ok, null).show();
+            return;
+        }
+        if (newTermuxSession == null) return;
+
+        setCurrentSession(newTermuxSession.getTerminalSession());
+        mActivity.getDrawer().closeDrawers();
     }
 
     public void setCurrentStoredSession() {
